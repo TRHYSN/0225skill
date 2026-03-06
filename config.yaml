@@ -1,0 +1,72 @@
+default_model: gpt-4o
+db_path: skill_state.db
+
+pool: { limit: 100, limit_per_host: 20, keepalive: 30 }
+
+retry:
+  max_retries: 3
+  backoff_base: 2.0
+  backoff_factor: 2
+  backoff_max: 30.0
+  jitter: 0.2
+
+route_rules:
+  traverse: gpt-4o-mini
+  architect: gpt-4o
+
+fallback_chain: [gpt-4o, gemini-pro, claude-3-sonnet, local-qwen]
+
+models:
+  - name: gpt-4o
+    provider: openai
+    model_id: gpt-4o
+    auth_type: api_key
+    api_key_envs: [OPENAI_API_KEY_1, OPENAI_API_KEY_2]
+    priority: 0
+    timeout: { connect: 5.0, read: 120.0, total: 180.0 }
+    cache: { enabled: false }
+
+  - name: gpt-4o-oauth
+    provider: openai
+    model_id: gpt-4o
+    auth_type: oauth
+    oauth_accounts:
+      - account_id: acct_1
+        access_token_env: OAUTH_ACCOUNT_1_ACCESS
+        refresh_token_env: OAUTH_ACCOUNT_1_REFRESH
+      - account_id: acct_2
+        access_token_env: OAUTH_ACCOUNT_2_ACCESS
+        refresh_token_env: OAUTH_ACCOUNT_2_REFRESH
+    priority: 0
+
+  - name: gpt-4o-mini
+    provider: openai
+    model_id: gpt-4o-mini
+    auth_type: api_key
+    api_key_envs: [OPENAI_API_KEY_1, OPENAI_API_KEY_2]
+    priority: 0
+
+  - name: gemini-pro
+    provider: gemini
+    model_id: gemini-1.5-pro
+    auth_type: api_key
+    api_key_envs: [GOOGLE_API_KEY]
+    priority: 1
+    cache: { enabled: true, type: ephemeral, min_tokens: 1024 }
+
+  - name: claude-3-sonnet
+    provider: claude
+    model_id: claude-3-sonnet-20241022
+    auth_type: api_key
+    api_key_envs: [ANTHROPIC_API_KEY]
+    priority: 2
+    cache: { enabled: true, type: ephemeral, min_tokens: 2048 }
+
+  - name: local-qwen
+    provider: local
+    model_id: qwen2.5:7b
+    auth_type: api_key
+    api_key_envs: []
+    base_url: http://localhost:11434/v1
+    priority: 99
+    cache: { enabled: false }
